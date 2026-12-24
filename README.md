@@ -1,6 +1,7 @@
 # SilentFail Doctor
 
 [![Build status](https://github.com/candywordfastbird-stack/silentfail-doctor/actions/workflows/silentfail-doctor.yml/badge.svg)](https://github.com/candywordfastbird-stack/silentfail-doctor/actions)
+[![Version](https://img.shields.io/badge/version-0.2.0-blue.svg)](https://github.com/candywordfastbird-stack/silentfail-doctor/releases)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Tests](https://img.shields.io/badge/tests-139-passing-brightgreen.svg)](https://github.com/candywordfastbird-stack/silentfail-doctor/actions)
@@ -17,34 +18,121 @@ on the other side.
 This is a silent failure. The program is alive, the output is dead, and the usual
 observability stack has nothing to say about it because there is no error to catch.
 
-SilentFail Doctor is a static diagnostic tool for exactly this gap. It reads your
-configuration, your log files, and your state files, then applies a set of deterministic
-rules that look for the specific ways output can silently stop flowing:
+SilentFail Doctor is a read-only diagnostic tool for this gap. It reads configuration, logs,
+and state files, then applies deterministic rules that look for the specific ways output can
+silently stop flowing. Every conclusion carries evidence, so a finding can be checked by a
+person or consumed by an AI agent without trusting an opaque score.
 
-- Query keywords and filter rules that no longer intersect, so fetched results are
-  dropped before you ever see them.
-- Hardcoded vocabulary tables that have drifted away from the configured topic.
-- Dry-run or preview actions that consume dedup, cursor, or send state.
-- Results that are generated but never delivered because the channel, credentials,
-  or retry logic fails.
-- Thresholds that can never be reached, and configuration keys that silently fall
-  back to defaults.
+## What v0.2 includes
 
-It is read-only by default. Every conclusion carries evidence. Remediation suggestions
-are suggestions until you explicitly apply them.
+The v0.2 line packages the complete developer workflow around the diagnostic engine:
+
+- **Eight deterministic rules** for configuration drift, zero output, state side effects,
+  delivery failures, and malformed configuration.
+- **A CLI** with `doctor`, `verify`, `probe`, `rules-list`, and `rules-explain` commands.
+- **Four report formats**: terminal, JSON, Markdown, and SARIF 2.1.0.
+- **A stdio MCP server** with five tools for AI agents, including an explicit authorization
+  boundary around command execution.
+- **A reusable GitHub Action** that uploads SARIF to Code Scanning and can comment on pull requests.
+- **Privacy-first collection** with secret redaction, path normalization, no network access,
+  and bounded file reads.
+- **68 de-identified fixtures and 139 regression tests** covering rule behavior, security,
+  CLI integration, SARIF, Action manifests, and MCP handshakes.
+
+The scanner does not require an LLM. Rule decisions are deterministic. An LLM can explain a
+finding after the scan, but it is not part of the decision path.
 
 ## Quick start
 
+### Install from this repository
+
 ```bash
-pip install silentfail-doctor
+python -m pip install "git+https://github.com/candywordfastbird-stack/silentfail-doctor.git"
 silentfail-doctor doctor ./my-project
 ```
 
-Or run it without installing:
+### Install for local development
 
 ```bash
-pipx run silentfail-doctor doctor ./my-project
+git clone https://github.com/candywordfastbird-stack/silentfail-doctor.git
+cd silentfail-doctor
+python -m pip install -e ".[dev]"
+python -m pytest -q
 ```
+
+### Run without installing the package
+
+```bash
+python -m pip install -e .
+python -m silentfail_doctor.cli doctor ./my-project
+```
+
+## CLI commands
+
+```bash
+# Full read-only scan. The default output is terminal.
+silentfail-doctor doctor ./my-project
+
+# Scan one configuration file or a specific log path.
+silentfail-doctor doctor ./my-project --config config.yaml
+silentfail-doctor doctor ./my-project --logs ./logs --format markdown --output report.md
+
+# Generate machine-readable reports.
+silentfail-doctor doctor ./my-project --format json --output report.json
+silentfail-doctor doctor ./my-project --format sarif --output report.sarif
+
+# Check configuration only. Logs and state files are not analysed.
+silentfail-doctor verify ./my-project
+
+# Run an explicitly supplied dry-run command and compare state file hashes.
+silentfail-doctor probe ./my-project \
+  --command "python main.py --dry-run" \
+  --state-path state/cursor.json \
+  --state-path state/dedup.json \
+  --format json
+
+# Inspect the built-in rule catalog.
+silentfail-doctor rules-list
+silentfail-doctor rules-explain CONFIG-001
+
+# Show the installed version.
+silentfail-doctor --version
+```
+
+`doctor` and `verify` never execute project commands. `probe` is the only command that runs
+a user-supplied command, and it has a bounded timeout. Remediation suggestions are report-only
+in v0.2; `--apply` does not silently modify files.
+
+## Built-in rules
+
+| ID | Family | Detects |
+|---|---|---|
+| `CONFIG-001` | Configuration coupling | Query keywords and filter rules have no effective intersection, so fetched items are silently dropped. |
+| `CONFIG-002` | Vocabulary drift | Hardcoded vocabulary or baseline terms have drifted away from the configured topic. |
+| `CONFIG-003` | Threshold feasibility | A configured threshold cannot be reached by the observed historical values. |
+| `CONFIG-004` | Silent fallback | Configuration keys appear unused, or code reads keys that are not declared, which can trigger defaults. |
+| `CONFIG-005` | Parse precondition | A JSON, YAML, or TOML configuration file cannot be parsed. The scan reports a finding instead of crashing. |
+| `RUNTIME-001` | Runtime output | The pipeline receives data but ends with zero useful output. |
+| `STATE-001` | State safety | A preview or dry-run action changes cursor, deduplication, send, or other persistent state. |
+| `DELIVERY-001` | Delivery chain | Results are generated but the send or push stage fails, reports zero delivery, or has no successful hand-off. |
+
+Each finding includes a severity, confidence, evidence, location, impact description, and
+remediation references. Severity is not guessed from a black-box model. The rule author sets
+the baseline severity and the engine adjusts only for the amount of supporting evidence.
+
+## Supported inputs and safety limits
+
+The collectors understand these file types by default:
+
+| Input | Extensions | Purpose |
+|---|---|---|
+| Configuration | `.json`, `.yaml`, `.yml`, `.toml`, `.ini`, `.env` | Parse settings, keywords, thresholds, and declared keys. |
+| Logs | `.log`, `.txt`, `.jsonl` | Extract stages, counts, errors, and delivery events. |
+| State | `.json`, `.db`, `.sqlite`, `.sqlite3`, `.yaml`, `.yml` | Summarize state files and compare hashes during `probe`. |
+
+To keep a scan predictable, the default bounds are 500 files, 2 MiB per configuration file,
+10 MiB per log file, and 50 MiB per state file. Common generated directories such as `.git`,
+`node_modules`, virtual environments, build output, and pytest caches are skipped.
 
 ## Output formats
 
@@ -55,44 +143,57 @@ silentfail-doctor doctor ./my-project --format markdown --output report.md
 silentfail-doctor doctor ./my-project --format sarif --output report.sarif
 ```
 
+The JSON and Markdown reports include the evidence chain and redaction metadata. SARIF uses
+repository-relative URIs where possible and deduplicates rule descriptors so the result can be
+uploaded to GitHub Code Scanning.
+
 ## Exit codes
 
 | Exit code | Meaning |
 |---:|---|
-| 0 | No findings above the `--min-severity` threshold |
-| 1 | Low or medium findings |
-| 2 | High findings |
-| 3 | Critical findings |
-| 10 | A configuration file could not be parsed (CONFIG-005) |
-| 11 | Reserved: insufficient read permissions (not yet emitted) |
-| 12 | The `probe` command exited non-zero and no state file changed |
+| 0 | No findings above the `--min-severity` threshold. |
+| 1 | Low or medium findings. |
+| 2 | High findings. |
+| 3 | Critical findings. |
+| 10 | A configuration file could not be parsed (`CONFIG-005`). |
+| 11 | Reserved for insufficient read permissions. |
+| 12 | The `probe` command exited non-zero and no state file changed. |
 
-Exit code 10 takes priority over 2/3: an unparseable config means the findings
-below it may have been computed from defaults, so the scan is reported as a
-precondition failure rather than a severity failure.
+Exit code 10 takes priority over severity-based codes. An unparseable configuration means the
+findings below it may have been computed from defaults, so the scan is reported as a precondition
+failure rather than an ordinary severity failure.
 
-## Safety defaults
+## Safety and privacy defaults
 
 - Read-only by default.
-- No network access by default.
-- No file writes by default.
-- Secret values are never read or emitted.
-- Remediation is never applied without an explicit `--apply`.
+- No network access from the scanner.
+- No file writes from `doctor` or `verify`.
+- Secret-like fields and log values are redacted before they reach reports.
+- Probe paths outside the project are reduced to safe relative names.
+- The only command-execution path is `probe`, and it requires an explicit command.
+- Remediation is never applied without an explicit user action. v0.2 only generates suggestions.
+
+See [docs/security.md](docs/security.md) for the threat model and privacy boundary.
 
 ## MCP Server
 
-A stdio MCP server is included so AI agents can diagnose projects from inside
-their own workflow. It exposes five tools: `sfd_doctor`, `sfd_verify`,
-`sfd_rules_list`, `sfd_rules_explain`, and `sfd_probe`. The first four are
-read-only; `sfd_probe` executes a user-supplied command and requires explicit
-authorization.
+A stdio MCP server lets AI agents diagnose a project inside their own workflow. It exposes five
+tools:
+
+| Tool | Purpose | Executes commands |
+|---|---|---|
+| `sfd_doctor` | Run a full diagnostic scan and return the report. | No |
+| `sfd_verify` | Run configuration-only static checks. | No |
+| `sfd_rules_list` | List the built-in rule catalog. | No |
+| `sfd_rules_explain` | Explain a rule by finding ID. | No |
+| `sfd_probe` | Run a user-supplied probe and compare state hashes. | Yes, authorization required |
 
 ```bash
 silentfail-doctor-mcp --mcp
 ```
 
-See [docs/mcp-server.md](docs/mcp-server.md) for the tool table, the
-authorization model, and the local `~/.workbuddy/mcp.json` registration.
+The first four tools are read-only. `sfd_probe` is denied unless the MCP server is started with
+an explicit `--grant sfd_probe` authorization. See [docs/mcp-server.md](docs/mcp-server.md).
 
 ## GitHub Action
 
@@ -111,22 +212,21 @@ and can post a summary comment on the PR.
     comment-pr: true
 ```
 
-See [docs/github-action.md](docs/github-action.md) for the full input table and
-how the exit code, SARIF upload and PR comment are sequenced so the report is
-always available even when the build fails.
+The action keeps the diagnostic report available even when findings make the job fail. See
+[docs/github-action.md](docs/github-action.md) for permissions, inputs, and exit-code sequencing.
 
-## Test fixtures
+## Test fixtures and quality gates
 
-The repository ships a growing set of desensitised fixtures under `fixtures/`,
-one `.expect.json` per case. The expectation file is the source of truth: the
-regression runner in `tests/test_fixtures.py` loads it, runs every rule, and
-asserts the actual findings match.
+The repository ships one `.expect.json` file per fixture. The expectation file is the source of
+truth: the regression runner loads it, runs every rule, and asserts that actual finding IDs and
+severity values match.
 
 ```bash
 python -m pytest -q
 ```
 
-The set contains **68 cases across 7 rule families**:
+The set contains **68 cases across 7 fixture families**. `CONFIG-005` is covered by malformed
+configuration regression tests rather than a separate fixture family.
 
 | Family | Cases | Rule |
 |---|---:|---|
@@ -138,12 +238,20 @@ The set contains **68 cases across 7 rule families**:
 | threshold | 6 | CONFIG-003 unreachable threshold |
 | config-fallback | 6 | CONFIG-004 silent fallback |
 
-Each family is organised as bad/good pairs plus edge cases. Regenerate the set
-anytime without touching hand-written cases:
+Regenerate generated cases without touching hand-written cases:
 
 ```bash
 python fixtures/_generate.py
 ```
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Security policy](docs/security.md)
+- [GitHub Action guide](docs/github-action.md)
+- [MCP Server guide](docs/mcp-server.md)
+- [Contributing](docs/contributing.md)
+- [Code audit and remediation record](docs/code-audit-2026-12-23.md)
 
 ## License
 
