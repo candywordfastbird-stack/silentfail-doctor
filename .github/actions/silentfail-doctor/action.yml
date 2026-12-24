@@ -1,0 +1,125 @@
+name: 'SilentFail Doctor'
+description: |
+  Diagnose automations and AI agents that keep running but stop producing
+  useful output. Runs SilentFail Doctor on the project and, by default,
+  uploads a SARIF report to GitHub Code Scanning.
+
+  The scan is read-only: no files are modified and no network requests are
+  made unless you explicitly enable remediation or probe execution.
+
+inputs:
+  project:
+    description: Project root to scan. Defaults to the repository root.
+    required: false
+    default: '.'
+  config:
+    description: Specific config file to check. If omitted, all supported config files under the project root are scanned.
+    required: false
+  logs:
+    description: Log directory or file to analyse. If omitted, log files under the project root are scanned.
+    required: false
+  format:
+    description: Output format. One of terminal, json, markdown, sarif.
+    required: false
+    default: sarif
+  output:
+    description: Path to write the report to. Defaults to silentfail-doctor.sarif for SARIF.
+    required: false
+    default: silentfail-doctor.sarif
+  min-severity:
+    description: Findings at or above this level cause a non-zero exit code. One of info, low, medium, high, critical.
+    required: false
+    default: high
+  upload-sarif:
+    description: Upload the SARIF report to GitHub Code Scanning. Ignored unless format is sarif.
+    required: false
+    default: 'true'
+  comment-pr:
+    description: "Post a diagnostic summary as a comment on the pull request. Requires the GITHUB_TOKEN permission contents: write."
+    required: false
+    default: 'false'
+
+branding:
+  icon: 'stethoscope'
+  color: 'red'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install SilentFail Doctor
+      shell: bash
+      run: |
+        set -euo pipefail
+        if python -c "import silentfail_doctor" 2>/dev/null; then
+          echo "silentfail-doctor already available"
+        else
+          python -m pip install --upgrade pip
+          # Prefer the local checkout, but only when the checkout is actually
+          # this repository. Checking for pyproject.toml alone installed the
+          # calling party's project whenever it happened to be a Python repo.
+          WORKSPACE="${GITHUB_WORKSPACE:-.}"
+          if [ -f "$WORKSPACE/src/silentfail_doctor/__init__.py" ]; then
+            python -m pip install -e "$WORKSPACE"
+          else
+            python -m pip install silentfail-doctor
+          fi
+        fi
+        silentfail-doctor --version
+
+    - name: Run SilentFail Doctor
+      id: sfd
+      shell: bash
+      run: |
+        set -uo pipefail
+        cd "${GITHUB_WORKSPACE:-.}"
+        # Composite actions do NOT inject INPUT_* env vars -- that only happens
+        # for docker and js actions. Embed the values directly with ${{ }}.
+        PROJECT="${{ inputs.project }}"
+        CONFIG="${{ inputs.config }}"
+        LOGS="${{ inputs.logs }}"
+        FORMAT="${{ inputs.format }}"
+        OUTPUT="${{ inputs.output }}"
+        MIN_SEVERITY="${{ inputs.min-severity }}"
+        ARGS=(doctor "${PROJECT:-.}" --format "${FORMAT:-sarif}" --min-severity "${MIN_SEVERITY:-high}")
+        [ -n "${CONFIG:-}" ] && ARGS+=(--config "${CONFIG}")
+        [ -n "${LOGS:-}" ] && ARGS+=(--logs "${LOGS}")
+        [ -n "${OUTPUT:-}" ] && ARGS+=(--output "${OUTPUT}")
+        silentfail-doctor "${ARGS[@]}" || EXIT_CODE=$?
+        EXIT_CODE=${EXIT_CODE:-0}
+        echo "exit-code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+        echo "SilentFail Doctor exit code: $EXIT_CODE"
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: ${{ inputs.format == 'sarif' && inputs.upload-sarif == 'true' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.output }}
+        category: silentfail-doctor
+
+    - name: Fail the build when findings exceed the threshold
+      if: ${{ steps.sfd.outputs.exit-code != '0' }}
+      shell: bash
+      run: |
+        echo "SilentFail Doctor reported findings (exit code ${{ steps.sfd.outputs.exit-code }})."
+        exit ${{ steps.sfd.outputs.exit-code }}
+
+    - name: Comment on the pull request
+      if: ${{ inputs.comment-pr == 'true' && github.event_name == 'pull_request' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        set -uo pipefail
+        REPORT="${{ inputs.output }}"
+        [ -z "$REPORT" ] && REPORT="silentfail-doctor.sarif"
+        if [ ! -f "$REPORT" ]; then
+          echo "No report file found at $REPORT, skipping PR comment."
+          exit 0
+        fi
+        python -c "from silentfail_doctor.integrations import comment_markdown; print(comment_markdown('$REPORT'))" > /tmp/sfd-comment.md
+        gh pr comment "${{ github.event.pull_request.number }}" --body-file /tmp/sfd-comment.md || echo "PR comment skipped (missing permissions)."

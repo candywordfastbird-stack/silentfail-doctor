@@ -1,0 +1,19 @@
+{
+  "topics": [
+    {
+      "label": "topic-6",
+      "queries": [
+        "energy storage battery",
+        "储能电池技术"
+      ],
+      "must_all_groups": [
+        [
+          "energy"
+        ],
+        [
+          "储能电池技术"
+        ]
+      ]
+    }
+  ]
+}

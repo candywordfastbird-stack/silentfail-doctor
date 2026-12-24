@@ -1,0 +1,19 @@
+{
+  "topics": [
+    {
+      "label": "topic-5",
+      "queries": [
+        "weather forecast rain",
+        "降雨天气预报"
+      ],
+      "must_all_groups": [
+        [
+          "weather"
+        ],
+        [
+          "降雨天气预报"
+        ]
+      ]
+    }
+  ]
+}

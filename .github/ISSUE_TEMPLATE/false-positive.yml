@@ -1,0 +1,29 @@
+name: False positive report
+description: A rule fired but should not have.
+title: "False positive: "
+labels: false-positive
+assignees: ''
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. False positives are the most valuable kind of
+        feedback because they tell us the rule is too broad.
+  - type: input
+    attributes:
+      label: Finding ID
+      description: Which rule fired incorrectly.
+      placeholder: e.g. CONFIG-001
+    required: true
+  - type: textarea
+    attributes:
+      label: Why it is a false positive
+      description: Explain why the finding does not apply in this case.
+      placeholder: The query and filter do intersect; the results are actually being delivered; etc.
+    required: true
+  - type: textarea
+    attributes:
+      label: Evidence
+      description: Relevant config, log lines, or a minimal reproduction.
+    required: true

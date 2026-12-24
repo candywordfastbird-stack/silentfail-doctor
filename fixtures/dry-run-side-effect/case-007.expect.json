@@ -1,0 +1,15 @@
+{
+  "context": {
+    "probe_command": "python main.py --dry-run",
+    "state_hash_after": "0000000000000000000000000000000000000000000000000000000000000000",
+    "state_hash_before": "0000000000000000000000000000000000000000000000000000000000000000",
+    "state_paths": [
+      "unchanged.json"
+    ]
+  },
+  "must_find": [],
+  "must_not_find": [
+    "CONFIG-001"
+  ],
+  "severity": null
+}

@@ -1,0 +1,23 @@
+{
+  "topics": [
+    {
+      "label": "vocab-5",
+      "queries": [
+        "robotic arm control",
+        "机械臂控制"
+      ],
+      "must_all_groups": [
+        [
+          "arm control"
+        ],
+        [
+          "机械臂控制"
+        ]
+      ],
+      "extra_terms": {
+        "gripper motor": "gripper motor",
+        "夹爪电机": "夹爪电机"
+      }
+    }
+  ]
+}

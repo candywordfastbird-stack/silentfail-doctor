@@ -1,0 +1,15 @@
+{
+  "topics": [
+    {
+      "label": "single",
+      "queries": [
+        "only one term"
+      ],
+      "must_all_groups": [
+        [
+          "other"
+        ]
+      ]
+    }
+  ]
+}

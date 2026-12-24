@@ -1,0 +1,12 @@
+{
+  "context": {
+    "read_keys": [
+      "topic"
+    ]
+  },
+  "must_find": [],
+  "must_not_find": [
+    "CONFIG-001"
+  ],
+  "severity": null
+}

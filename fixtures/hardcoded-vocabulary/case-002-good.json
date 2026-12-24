@@ -1,0 +1,23 @@
+{
+  "topics": [
+    {
+      "label": "vocab-2",
+      "queries": [
+        "ev battery thermal management",
+        "电动车电池热管理"
+      ],
+      "must_all_groups": [
+        [
+          "thermal management"
+        ],
+        [
+          "电池热管理"
+        ]
+      ],
+      "extra_terms": {
+        "thermal management": "thermal management",
+        "电池热管理": "电池热管理"
+      }
+    }
+  ]
+}

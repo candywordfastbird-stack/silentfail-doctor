@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest an idea for the project.
+title: "Feature: "
+labels: enhancement
+assignees: ''
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. The project is intentionally small, so the most
+        welcome contributions are new rules and new fixture cases.
+  - type: textarea
+    attributes:
+      label: Problem
+      description: What silent failure mode are you seeing that the tool does not catch today?
+      placeholder: Describe the scenario, the config, and what goes wrong silently.
+    required: true
+  - type: textarea
+    attributes:
+      label: Proposed solution
+      description: What rule or check would catch it?
+      placeholder: e.g. A new CONFIG-006 rule that detects X.
+    required: false
+  - type: textarea
+    attributes:
+      label: Alternatives considered
+      description: Other approaches you thought about.
+    required: false

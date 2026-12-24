@@ -1,0 +1,23 @@
+{
+  "topics": [
+    {
+      "label": "vocab-1",
+      "queries": [
+        "quantum computing error correction",
+        "量子计算纠错"
+      ],
+      "must_all_groups": [
+        [
+          "error correction"
+        ],
+        [
+          "纠错"
+        ]
+      ],
+      "extra_terms": {
+        "photon source": "photon source",
+        "光子源": "光子源"
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "topics": [
+    {
+      "label": "vocab-3",
+      "queries": [
+        "semiconductor cad tool",
+        "半导体 cad 工具"
+      ],
+      "must_all_groups": [
+        [
+          "cad tool"
+        ],
+        [
+          "半导体工具"
+        ]
+      ],
+      "extra_terms": {
+        "cad tool": "cad tool",
+        "半导体工具": "半导体工具"
+      }
+    }
+  ]
+}

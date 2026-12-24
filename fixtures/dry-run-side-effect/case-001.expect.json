@@ -1,0 +1,17 @@
+{
+  "context": {
+    "probe_command": "python main.py --dry-run",
+    "state_hash_after": "1111111111111111111111111111111111111111111111111111111111111111",
+    "state_hash_before": "0000000000000000000000000000000000000000000000000000000000000000",
+    "state_paths": [
+      "cursor.json"
+    ]
+  },
+  "must_find": [
+    "STATE-001"
+  ],
+  "must_not_find": [
+    "CONFIG-001"
+  ],
+  "severity": "critical"
+}

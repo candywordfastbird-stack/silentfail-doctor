@@ -1,0 +1,19 @@
+{
+  "topics": [
+    {
+      "label": "topic-2",
+      "queries": [
+        "supply chain disruption",
+        "供应链中断"
+      ],
+      "must_all_groups": [
+        [
+          "logistics"
+        ],
+        [
+          "物流"
+        ]
+      ]
+    }
+  ]
+}

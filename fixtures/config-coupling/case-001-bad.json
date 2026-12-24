@@ -1,0 +1,19 @@
+{
+  "topics": [
+    {
+      "label": "topic-1",
+      "queries": [
+        "semiconductor export controls",
+        "半导体出口管制"
+      ],
+      "must_all_groups": [
+        [
+          "fentanyl"
+        ],
+        [
+          "trump"
+        ]
+      ]
+    }
+  ]
+}

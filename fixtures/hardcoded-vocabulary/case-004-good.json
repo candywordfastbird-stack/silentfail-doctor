@@ -1,0 +1,23 @@
+{
+  "topics": [
+    {
+      "label": "vocab-4",
+      "queries": [
+        "drone navigation system",
+        "无人机导航系统"
+      ],
+      "must_all_groups": [
+        [
+          "navigation system"
+        ],
+        [
+          "无人机系统"
+        ]
+      ],
+      "extra_terms": {
+        "navigation system": "navigation system",
+        "无人机系统": "无人机系统"
+      }
+    }
+  ]
+}

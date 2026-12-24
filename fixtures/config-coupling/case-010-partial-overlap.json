@@ -1,0 +1,21 @@
+{
+  "topics": [
+    {
+      "label": "partial",
+      "queries": [
+        "cloud computing platform",
+        "云计算平台"
+      ],
+      "must_all_groups": [
+        [
+          "cloud",
+          "云"
+        ],
+        [
+          "platform",
+          "平台"
+        ]
+      ]
+    }
+  ]
+}

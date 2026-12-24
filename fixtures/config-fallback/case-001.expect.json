@@ -1,0 +1,15 @@
+{
+  "context": {
+    "read_keys": [
+      "min_severity",
+      "max_items"
+    ]
+  },
+  "must_find": [
+    "CONFIG-004"
+  ],
+  "must_not_find": [
+    "CONFIG-001"
+  ],
+  "severity": "medium"
+}

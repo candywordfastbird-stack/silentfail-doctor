@@ -1,0 +1,19 @@
+{
+  "topics": [
+    {
+      "label": "topic-3",
+      "queries": [
+        "open source model release",
+        "开源模型发布"
+      ],
+      "must_all_groups": [
+        [
+          "open"
+        ],
+        [
+          "开源模型发布"
+        ]
+      ]
+    }
+  ]
+}

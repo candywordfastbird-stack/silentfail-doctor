@@ -1,0 +1,13 @@
+{
+  "topics": [
+    {
+      "label": "single",
+      "queries": [
+        "only one term"
+      ],
+      "extra_terms": {
+        "only": "only"
+      }
+    }
+  ]
+}

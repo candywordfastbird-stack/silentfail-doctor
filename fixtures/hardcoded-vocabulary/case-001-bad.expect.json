@@ -1,0 +1,10 @@
+{
+  "must_find": [
+    "CONFIG-002"
+  ],
+  "must_not_find": [
+    "CONFIG-001",
+    "RUNTIME-001"
+  ],
+  "severity": null
+}

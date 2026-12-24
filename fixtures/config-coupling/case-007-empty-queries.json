@@ -1,0 +1,13 @@
+{
+  "topics": [
+    {
+      "label": "empty",
+      "queries": [],
+      "must_all_groups": [
+        [
+          "a"
+        ]
+      ]
+    }
+  ]
+}

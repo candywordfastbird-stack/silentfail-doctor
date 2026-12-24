@@ -1,0 +1,10 @@
+{
+  "topics": [
+    {
+      "label": "nofilter",
+      "queries": [
+        "alpha beta"
+      ]
+    }
+  ]
+}

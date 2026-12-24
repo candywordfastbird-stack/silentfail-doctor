@@ -1,0 +1,48 @@
+name: Bug report
+description: Something is not working as expected.
+title: "Bug: "
+labels: bug
+assignees: ''
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please fill in the sections below so we can reproduce
+        the issue quickly.
+  - type: textarea
+    attributes:
+      label: What you did
+      description: Command you ran and the project structure.
+      placeholder: |
+        silentfail-doctor doctor ./my-project --format json
+
+        Project layout:
+        my-project/
+        ├── config.yaml
+        ├── logs/
+        │   └── app.log
+        └── src/
+    required: true
+  - type: textarea
+    attributes:
+      label: What you expected
+      description: What should have happened.
+      placeholder: No findings, or findings that match the actual problem.
+    required: true
+  - type: textarea
+    attributes:
+      label: What happened instead
+      description: The actual output, including the full report if possible.
+      placeholder: Paste the JSON or terminal output here.
+    required: true
+  - type: input
+    attributes:
+      label: SilentFail Doctor version
+      placeholder: e.g. 0.1.0
+    required: false
+  - type: input
+    attributes:
+      label: Python version
+      placeholder: e.g. 3.12.7
+    required: false

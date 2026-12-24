@@ -1,0 +1,12 @@
+{
+  "context": {
+    "metric_observations": {
+      "min_score": []
+    }
+  },
+  "must_find": [],
+  "must_not_find": [
+    "CONFIG-001"
+  ],
+  "severity": null
+}

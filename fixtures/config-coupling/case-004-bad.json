@@ -1,0 +1,19 @@
+{
+  "topics": [
+    {
+      "label": "topic-4",
+      "queries": [
+        "hiring remote engineers",
+        "远程招聘工程师"
+      ],
+      "must_all_groups": [
+        [
+          "career"
+        ],
+        [
+          "职位"
+        ]
+      ]
+    }
+  ]
+}
