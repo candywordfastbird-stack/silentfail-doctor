@@ -36,6 +36,24 @@ def _detect_project_root(path: str) -> Path:
     return root
 
 
+def _resolve_input_path(value: str, root: Path) -> Path:
+    """Resolve an optional config/log path without surprising relative paths.
+
+    CLI paths are commonly written relative to the project root (``config.yaml``)
+    but users also copy a repository-relative path while standing above that
+    root (``examples/demo/config.yaml``). Prefer an existing path relative to
+    the current working directory, then fall back to the project root. Absolute
+    paths keep their normal meaning.
+    """
+    candidate = Path(value)
+    if candidate.is_absolute():
+        return candidate
+    cwd_candidate = (Path.cwd() / candidate).resolve()
+    if cwd_candidate.exists():
+        return cwd_candidate
+    return (root / candidate).resolve()
+
+
 def _collect_context(
     root: Path,
     config_path: Optional[str],
@@ -48,10 +66,14 @@ def _collect_context(
     state_files = []
 
     if config_path:
-        cfg = parse_config_file(Path(config_path))
+        cfg = parse_config_file(_resolve_input_path(config_path, root))
         if cfg:
             config_files.append(cfg)
-    elif not logs_path and scan_logs and scan_state:
+
+    # Keep the efficient single walk for the default scan, but explicit config
+    # and log paths must remain independent. Supplying both is a normal CLI use
+    # case and should not accidentally disable log collection.
+    if not config_path and not logs_path and scan_logs and scan_state:
         # One walk, three buckets. Doing three separate find_files() calls
         # rglobbed the same tree three times per scan.
         buckets = walk_project(root)
@@ -75,7 +97,7 @@ def _collect_context(
                     config_files.append(cfg)
         if scan_logs:
             if logs_path:
-                logs_dir = Path(logs_path)
+                logs_dir = _resolve_input_path(logs_path, root)
                 if logs_dir.is_dir():
                     for path in find_files(logs_dir, {".log", ".txt", ".jsonl"}):
                         log_events.extend(parse_log_file(path))

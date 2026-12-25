@@ -67,6 +67,26 @@ def test_render_sarif_is_valid_sarif() -> None:
     assert data["runs"][0]["results"][0]["ruleId"] == "CONFIG-001"
 
 
+def test_demo_accepts_repository_relative_config_and_logs() -> None:
+    root = Path(__file__).resolve().parent.parent.parent
+    demo = root / "examples" / "ai-news-digest"
+    result = runner.invoke(app, [
+        "doctor",
+        str(demo),
+        "--config",
+        str(demo / "config.yaml"),
+        "--logs",
+        str(demo / "logs" / "run.log"),
+        "--format",
+        "json",
+    ])
+    assert result.exit_code == 2
+    payload = json.loads(result.stdout)
+    finding_ids = {finding["id"] for finding in payload["findings"]}
+    assert {"CONFIG-001", "RUNTIME-001"} <= finding_ids
+    assert payload["scan"]["project_root"] == str(demo.resolve())
+
+
 def test_cli_doctor_on_bad_fixture(tmp_path: Path) -> None:
     fixture = Path(__file__).resolve().parent.parent.parent / "fixtures" / "config-coupling" / "case-001-bad.json"
     result = runner.invoke(app, ["doctor", str(tmp_path), "--config", str(fixture)])

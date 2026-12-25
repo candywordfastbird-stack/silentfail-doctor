@@ -1,0 +1,17 @@
+# A small, intentionally broken configuration for the demo.
+# The script still runs, but the topic query and the required filters
+# can never match the same article.
+project: ai-news-digest
+topics:
+  - label: daily-ai-brief
+    queries:
+      - large language model
+      - AI agent
+      - artificial intelligence
+    must_all_groups:
+      - [fentanyl]
+      - [trump]
+    delivery:
+      channel: wechat
+      webhook_env: WECHAT_WEBHOOK_URL
+      min_items: 3

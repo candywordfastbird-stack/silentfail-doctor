@@ -67,6 +67,42 @@ python -m pip install -e .
 python -m silentfail_doctor.cli doctor ./my-project
 ```
 
+## See it catch a real silent failure
+
+The repository includes an offline, de-identified demo of a personal AI news digest.
+It fetches 42 articles, parses them successfully, then drops all of them because the
+configured topic terms and required filters have no overlap. The job exits cleanly, but
+nothing reaches the user's WeChat channel.
+
+```bash
+silentfail-doctor doctor examples/ai-news-digest \
+  --config examples/ai-news-digest/config.yaml \
+  --logs examples/ai-news-digest/logs/run.log \
+  --format terminal
+```
+
+The command exits with code `2` and reports both the configuration root cause and the
+zero-output runtime symptom:
+
+```text
+状态：silent-failure
+
+[HIGH] CONFIG-001 查询词和过滤词没有有效交集
+  证据：queries 3 条，命中过滤词 0 条
+  证据：filters 2 条，命中查询词 0 条
+  影响：抓到的内容可能在过滤层被全部丢弃，表现为程序在跑但一条都不推。
+
+[HIGH] RUNTIME-001 抓取有数据但最终零产出
+  证据：总输入: 84
+  证据：总输出: 0
+  证据：阶段 filter: 输入 0 输出 0 丢弃 42
+  影响：上游有内容，但结果在某一层被全部丢弃，最终不会形成任何推送。
+```
+
+This demo is offline. It contains no real endpoint, credential, or network call.
+See [examples/ai-news-digest/README.md](examples/ai-news-digest/README.md) for the
+full diagnosis and JSON/Markdown report commands.
+
 ## CLI commands
 
 ```bash
